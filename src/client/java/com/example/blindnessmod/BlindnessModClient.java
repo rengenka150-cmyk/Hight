@@ -1,39 +1,39 @@
 package com.example.blindnessmod;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.KeyMapping;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public class BlindnessModClient implements ClientModInitializer {
     public static boolean enabled = true;
-    private static KeyMapping toggleKey;
 
     @Override
     public void onInitializeClient() {
-        toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.blindnessmod.toggle",
-                InputConstants.Type.KEYBOARD,
-                InputConstants.UNKNOWN.getValue(),
-                KeyMapping.Category.MISC
-        ));
-
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggleKey.consumeClick()) {
-                enabled = !enabled;
-            }
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            dispatcher.register(ClientCommandManager.literal("blindness")
+                    .executes(context -> {
+                        enabled = !enabled;
+                        context.getSource().sendFeedback(Component.literal("Blindness: " + (enabled ? "ON" : "OFF")));
+                        return 1;
+                    }));
         });
 
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.HOTBAR,
                 Identifier.fromNamespaceAndPath("blindness-hud-mod", "black_screen"),
-                graphics -> {
-                    if (enabled) {
-                        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), 0xFF000000);
+                new HudElement() {
+                    @Override
+                    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+                        if (enabled) {
+                            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), 0xFF000000);
+                        }
                     }
                 }
         );
